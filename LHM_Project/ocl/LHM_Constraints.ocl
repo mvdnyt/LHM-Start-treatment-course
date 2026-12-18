@@ -1,0 +1,255 @@
+-- ===========================================================================
+-- LHM Practice Management System: OCL constraints for UC-01 Start Treatment Course
+-- Notation: OCL 2.4 (Object Management Group, 2014).
+-- Model vocabulary (role names follow the Assignment 1 class diagram):
+--   LHMSystem.patients, .practitioners, .courses
+--   Patient.medicalRecord (1), .policies (0..*), .courses (0..*), .appointments (0..*)
+--   MedicalRecord.allergies (0..*)
+--   Appointment.patient (1), .course (0..1)
+--   TreatmentCourse.patient (1), .appointment (0..1), .contactPractitioner (0..1),
+--       .involvement (association class, 0..*), .items (1..*), .estimate (0..1), .payments (0..*)
+--   Payment.policy (0..1);  TreatmentPayment.course (1)
+--   Notification.recipient (1)
+-- Assumptions: a 0..1 end is navigated with ->notEmpty() / ->isEmpty() or oclIsUndefined();
+--   the association class Involvement is navigated as self.involvement;
+--   rateFor(category) is a query added to InsurancePolicy; money comparisons are exact in OCL
+--   and use a tolerance of 0.005 in the Java implementation (money is held as double).
+-- ===========================================================================
+package lhm
+
+-- ------------------------------ INVARIANTS ---------------------------------
+
+context TreatmentCourse
+inv ActiveHasItems:                       -- BR3: a course has at least one item
+  self.status = 'Active' implies self.items->size() >= 1
+
+context TreatmentCourse
+inv ActiveHasContactPractitioner:         -- BR2: one contact practitioner per course
+  self.status = 'Active' implies self.contactPractitioner->notEmpty()
+
+context TreatmentCourse
+inv ActiveRequiresAgreedEstimate:         -- BR1: a course starts only after the patient agrees
+  self.status = 'Active' implies
+    (self.estimate->notEmpty() and self.estimate.agreed = true)
+
+context TreatmentCourse
+inv PlannedDurationPositive:              -- case study: the duration is set for the course
+  self.plannedDuration >= 0 and
+  (self.status = 'Active' implies self.plannedDuration > 0)
+
+context TreatmentCourse
+inv ContactPractitionerIsInvolved:        -- BR2: the contact practitioner is one of those involved
+  self.contactPractitioner->notEmpty() implies
+    self.involvement->exists(i | i.practitioner = self.contactPractitioner)
+
+context CostEstimate
+inv TotalIsSum:                           -- FR13: total = item costs + fee + surcharge
+  self.totalAmount = self.itemTotal + self.fee + self.surcharge
+
+context CostEstimate
+inv NonNegativeAmounts:                   -- amounts are never negative
+  self.itemTotal >= 0 and self.fee >= 0 and self.surcharge >= 0 and self.totalAmount >= 0
+
+context Patient
+inv HasMedicalRecord:                     -- multiplicity: Patient 1 to MedicalRecord 1
+  self.medicalRecord->size() = 1
+
+context Payment
+inv InsurerPaymentHasValidPolicy:         -- FR16: an insurer payer needs a valid policy
+  self.payerType = 'Insurer' implies
+    (self.policy->notEmpty() and self.policy.isValid())
+
+context TreatmentPayment
+inv AmountMatchesEstimate:                -- BR1: the payment equals the agreed estimate
+  self.course.estimate->notEmpty() and
+  self.amount = self.course.estimate.totalAmount
+
+context Notification
+inv NotificationHasRecipient:             -- multiplicity: Person 1 to Notification 0..*
+  not self.recipient.oclIsUndefined()
+
+-- ------------------------ PRE AND POST CONDITIONS --------------------------
+
+context LHMSystem::requestAppointment(patientId : String, channel : String) : Appointment
+pre PatientExists:
+  self.patients->exists(p | p.personId = patientId)
+pre ValidChannel:
+  channel = 'Walk-in' or channel = 'On-line'
+post AppointmentRecorded:
+  let p : Patient = self.patients->any(x | x.personId = patientId) in
+    result.channel = channel and result.patient = p
+    and p.appointments->includes(result)
+    and p.appointments->size() = p.appointments@pre->size() + 1
+
+context LHMSystem::startCourse(appointmentId : String) : TreatmentCourse
+pre AppointmentExists:
+  self.patients.appointments->exists(a | a.appointmentId = appointmentId)
+pre AppointmentHasNoCourse:                -- Appointment 1 opens TreatmentCourse 0..1
+  self.patients.appointments->any(a | a.appointmentId = appointmentId).course->isEmpty()
+post CoursePending:
+  result.status = 'Pending' and result.items->isEmpty()
+  and result.appointment.appointmentId = appointmentId
+  and self.courses->includes(result)
+  and self.courses->size() = self.courses@pre->size() + 1
+
+context LHMSystem::allocatePractitioner(courseId : String) : Practitioner
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+pre NoContactYet:                          -- BR2: one contact practitioner per course
+  self.courses->any(c | c.courseId = courseId).contactPractitioner->isEmpty()
+post ContactAllocated:
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+  if self.practitioners@pre->exists(p | p.isAvailable())
+  then result->notEmpty() and result.isAvailable()
+       and c.contactPractitioner = result
+       and c.involvement->exists(i | i.practitioner = result)
+  else result.oclIsUndefined() and c.status = 'Cancelled'   -- flow 4a
+  endif
+
+context LHMSystem::addTreatmentItem(courseId : String, item : TreatmentItem)
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+pre ItemNotNull:
+  not item.oclIsUndefined()
+pre NoAllergyConflict:                     -- flow 5a: no item conflicts with an allergy
+  self.courses->any(c | c.courseId = courseId)
+    .patient.medicalRecord.allergies->forAll(a | not a.conflictsWith(item))
+post ItemAdded:
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    c.items->includes(item) and c.items->size() = c.items@pre->size() + 1
+
+context LHMSystem::setPlannedDuration(courseId : String, duration : Integer)
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre DurationPositive:                      -- scenario step 6: the planned duration is set
+  duration > 0
+post DurationSet:
+  self.courses->any(c | c.courseId = courseId).plannedDuration = duration
+
+context LHMSystem::estimateCost(courseId : String) : CostEstimate
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+pre HasItems:                              -- BR3
+  self.courses->any(c | c.courseId = courseId).items->notEmpty()
+pre HasContactPractitioner:                -- the contact practitioner estimates the cost
+  self.courses->any(c | c.courseId = courseId).contactPractitioner->notEmpty()
+post EstimateProduced:
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    c.estimate = result and result.itemTotal = c.calculateItemTotal()
+    and result.totalAmount = result.itemTotal + result.fee + result.surcharge
+    and result.agreed = false
+post FeeIsProviderCharges:
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    result.fee = c.items->collect(i | i.providerCharge)->sum()
+post SurchargeFromValidPolicy:             -- BR5
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+  let pol : InsurancePolicy = c.patient.policies->any(p | p.isValid()) in
+    result.surcharge = if pol.oclIsUndefined() then 0
+                       else c.items->collect(i | pol.calculateSurcharge(i))->sum() endif
+
+context LHMSystem::recordPatientDecision(courseId : String, agreed : Boolean) : Boolean
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+pre EstimateExists:
+  self.courses->any(c | c.courseId = courseId).estimate->notEmpty()
+post DecisionRecorded:
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    result = agreed
+    and (agreed implies c.estimate.agreed = true)
+    and (not agreed implies c.status = 'Cancelled')
+
+context LHMSystem::arrangePayment(courseId : String, payerType : String) : Payment
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+pre EstimateAgreed:                        -- BR1
+  self.courses->any(c | c.courseId = courseId).estimate->notEmpty() and
+  self.courses->any(c | c.courseId = courseId).estimate.agreed = true
+pre ValidPayerType:                        -- FR15
+  payerType = 'Patient' or payerType = 'Insurer'
+pre InsurerNeedsValidPolicy:               -- FR16
+  payerType = 'Insurer' implies
+    self.courses->any(c | c.courseId = courseId).patient.policies->exists(p | p.isValid())
+post PaymentRecorded:
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    result.amount = c.estimate.totalAmount and result.payerType = payerType
+    and c.payments->includes(result)
+    and c.payments->size() = c.payments@pre->size() + 1
+    and (payerType = 'Insurer' implies result.policy->notEmpty())
+
+context LHMSystem::submitInsuranceClaim(paymentId : String) : Boolean
+pre PaymentExists:
+  self.courses.payments->exists(p | p.paymentId = paymentId)
+pre ClaimableInsurerPayment:
+  let pay : Payment = self.courses.payments->any(p | p.paymentId = paymentId) in
+    pay.payerType = 'Insurer' and pay.status = 'Unsettled'
+pre PolicyIsValid:
+  let pay : Payment = self.courses.payments->any(p | p.paymentId = paymentId) in
+    pay.policy->notEmpty() and pay.policy.isValid()
+post ClaimOutcome:                         -- flows 10a and 10b
+  let pay : Payment = self.courses.payments->any(p | p.paymentId = paymentId) in
+    result = (pay.status = 'Settled') and (not result implies pay.status = 'Rejected')
+
+context LHMSystem::activateCourse(courseId : String)
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+pre ReadyToActivate:                       -- BR1, BR2, BR3
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    c.items->notEmpty() and c.contactPractitioner->notEmpty()
+    and c.estimate->notEmpty() and c.estimate.agreed = true and c.plannedDuration > 0
+pre PaymentSettled:
+  self.courses->any(c | c.courseId = courseId).payments->exists(p | p.status = 'Settled')
+post CourseActive:
+  self.courses->any(c | c.courseId = courseId).status = 'Active'
+
+context LHMSystem::cancelCourse(courseId : String)
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre CourseIsPending:
+  self.courses->any(c | c.courseId = courseId).status = 'Pending'
+post CourseCancelled:
+  self.courses->any(c | c.courseId = courseId).status = 'Cancelled'
+
+context LHMSystem::sendNotification(courseId : String, message : String)
+pre CourseExists:
+  self.courses->exists(c | c.courseId = courseId)
+pre MessageNotBlank:
+  not message.oclIsUndefined() and message.size() > 0
+post NotificationDelivered:                -- FR18: patient and involved practitioners
+  let c : TreatmentCourse = self.courses->any(x | x.courseId = courseId) in
+    c.patient.notifications->exists(n | n.message = message)
+    and c.involvement->forAll(i | i.practitioner.notifications->exists(n | n.message = message))
+
+context Practitioner::estimateCost(items : Sequence(TreatmentItem)) : CostEstimate
+pre ItemsNotEmpty:
+  items->notEmpty()
+post EstimateMatchesItems:
+  result.itemTotal = items->collect(i | i.calculateCost())->sum()
+  and result.fee = items->collect(i | i.providerCharge)->sum()
+  and result.totalAmount = result.itemTotal + result.fee + result.surcharge
+  and result.agreed = false
+
+context CostEstimate::markAgreed()
+pre NotYetAgreed:
+  not self.agreed
+post Agreed:
+  self.agreed = true
+
+context InsurancePolicy::calculateSurcharge(item : TreatmentItem) : Real
+pre ItemNotNull:
+  not item.oclIsUndefined()
+post SurchargeIsRateTimesCost:             -- BR5
+  result = item.calculateCost() * self.rateFor(item.category) and result >= 0
+
+endpackage

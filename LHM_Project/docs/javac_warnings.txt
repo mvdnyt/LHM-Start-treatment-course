@@ -1,0 +1,4 @@
+src/lhm/model/Notification.java:18: warning: [this-escape] possible 'this' escape before subclass is fully initialized
+            recipient.addNotification(this);
+                                      ^
+1 warning

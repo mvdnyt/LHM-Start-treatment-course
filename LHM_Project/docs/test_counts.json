@@ -1,0 +1,25 @@
+{
+ "perClass": {
+  "TreatmentItemTest": 12,
+  "LHMSystemTest": 27,
+  "OclInvariantTest": 13,
+  "StartTreatmentCourseUseCaseTest": 11,
+  "OclConditionTest": 14,
+  "TreatmentCourseTest": 11,
+  "PaymentBridgeTest": 9,
+  "CostEstimateAndPractitionerTest": 7,
+  "CostRulesTddTest": 4,
+  "PatientAndAllergyTest": 10,
+  "InsuranceTest": 12
+ },
+ "total": 130,
+ "failed": 0,
+ "skipped": 0,
+ "ocl": {
+  "inv": 11,
+  "pre": 39,
+  "post": 17,
+  "opctx": 15,
+  "invctx": 11
+ }
+}

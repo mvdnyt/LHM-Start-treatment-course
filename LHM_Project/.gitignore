@@ -1,0 +1,9 @@
+# compiled output and IDE private files
+build/
+dist/
+out/
+out_main/
+nbproject/private/
+*.class
+*.log
+.DS_Store

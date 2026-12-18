@@ -1,0 +1,46 @@
+{
+ "model": {
+  "files": 25,
+  "loc": 708,
+  "comments": 105,
+  "methods": 153,
+  "decisions": 72
+ },
+ "ocl": {
+  "files": 2,
+  "loc": 232,
+  "comments": 101,
+  "methods": 56,
+  "decisions": 61
+ },
+ "service": {
+  "files": 1,
+  "loc": 271,
+  "comments": 34,
+  "methods": 34,
+  "decisions": 10
+ },
+ "app": {
+  "files": 3,
+  "loc": 422,
+  "comments": 42,
+  "methods": 38,
+  "decisions": 20
+ },
+ "tests": {
+  "files": 11,
+  "loc": 1414,
+  "comments": 17,
+  "methods": 140,
+  "decisions": 12
+ },
+ "production": {
+  "files": 31,
+  "loc": 1633,
+  "comments": 282,
+  "methods": 281,
+  "decisions": 163
+ },
+ "money_files_double": 15,
+ "money_test_files_double": 10
+}

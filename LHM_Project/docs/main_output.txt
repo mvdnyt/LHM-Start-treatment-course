@@ -1,0 +1,151 @@
+LHM Practice Management System: use case UC-01 Start Treatment Course
+Seed date: 2026-12-01
+
+=== Scenario 1. Main flow: patient Dan pays directly
+  [2] Existing patient found: Dan Okoye (PAT-004)
+  [1] Appointment APT-001 requested (On-line)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 0 earlier course(s); recorded allergies: 0
+  [6] Item added: Orthopaedic consultation (Consultations and check-up)
+  [6] Item added: Ibuprofen 400 mg tablets (Medicine)
+  [6] Item added: Discharge summary report (Clinical reports and documents)
+  [7] Estimate EST-0003: items 214.00 + fee 0.00 + surcharge 0.00 = total 214.00
+  [8] Estimate presented to Dan Okoye
+  [9] Patient agreed the estimate (BR1 satisfied)
+  [10] Patient payment PAY-001 of 214.00 Settled
+  [11] Course TC-001 is now Active
+  [12] Notification sent to the patient and the involved practitioners
+  OUTCOME: STARTED
+
+=== Scenario 2. Flow 10a: Alice, insurer approves the claim (POL-1001)
+  [2] Existing patient found: Alice Morgan (PAT-001)
+  [1] Appointment APT-001 requested (Walk-in)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 2 earlier course(s); recorded allergies: 1
+  [6] Item added: Knee arthroscopy (Operations and vaccinations)
+  [6] Item added: Orthopaedic consultation (Consultations and check-up)
+  [6] Item added: Ibuprofen 400 mg tablets (Medicine)
+  [7] Estimate EST-0006: items 1689.00 + fee 100.00 + surcharge 150.45 = total 1939.45
+  [8] Estimate presented to Alice Morgan
+  [9] Patient agreed the estimate (BR1 satisfied)
+  [10a] Policy verified; claim of 1939.45 submitted under POL-1001
+  [10a] Insurer approved the claim: payment Settled
+  [11] Course TC-001 is now Active
+  OUTCOME: STARTED
+
+=== Scenario 3. Flow 5a: Alice, allergy conflict (Penicillin) alerts the practitioner
+  [2] Existing patient found: Alice Morgan (PAT-001)
+  [1] Appointment APT-001 requested (Walk-in)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 2 earlier course(s); recorded allergies: 1
+  [5a] Allergy alert sent to Dr Sarah Hale: 'Penicillin V tablets' conflicts with Penicillin; item removed
+  [6] Item added: Post-operative check-up (Consultations and check-up)
+  [7] Estimate EST-0009: items 90.00 + fee 0.00 + surcharge 0.00 = total 90.00
+  [8] Estimate presented to Alice Morgan
+  [9] Patient agreed the estimate (BR1 satisfied)
+  [10] Patient payment PAY-001 of 90.00 Settled
+  [11] Course TC-001 is now Active
+  OUTCOME: STARTED
+
+=== Scenario 4. Flow 5a then BR3: Alice, every item conflicts
+  [2] Existing patient found: Alice Morgan (PAT-001)
+  [1] Appointment APT-001 requested (Walk-in)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 2 earlier course(s); recorded allergies: 1
+  [5a] Allergy alert sent to Dr Sarah Hale: 'Penicillin V tablets' conflicts with Penicillin; item removed
+  [6] No valid items remain (BR3): course Cancelled
+  OUTCOME: NO_VALID_ITEMS
+
+=== Scenario 5. Flow 10b: Carol, insurer rejects the claim (POL-3003, low limit)
+  [2] Existing patient found: Carol Jones (PAT-003)
+  [1] Appointment APT-001 requested (On-line)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 0 earlier course(s); recorded allergies: 0
+  [6] Item added: Knee arthroscopy (Operations and vaccinations)
+  [6] Item added: Post-operative check-up (Consultations and check-up)
+  [7] Estimate EST-0014: items 1590.00 + fee 100.00 + surcharge 150.00 = total 1840.00
+  [8] Estimate presented to Carol Jones
+  [9] Patient agreed the estimate (BR1 satisfied)
+  [10a] Policy verified; claim of 1840.00 submitted under POL-3003
+  [10b] Insurer rejected the claim (payment Rejected): the patient becomes payer
+  [10] Patient payment PAY-002 Settled
+  [11] Course TC-001 is now Active
+  OUTCOME: STARTED
+
+=== Scenario 6. Flow 10a, no valid policy: Bob, expired POL-2002
+  [2] Existing patient found: Bob Singh (PAT-002)
+  [1] Appointment APT-001 requested (On-line)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 0 earlier course(s); recorded allergies: 0
+  [6] Item added: Influenza vaccination (Operations and vaccinations)
+  [6] Item added: Repeat prescription for ibuprofen (Prescriptions)
+  [7] Estimate EST-0017: items 57.00 + fee 0.00 + surcharge 0.00 = total 57.00
+  [8] Estimate presented to Bob Singh
+  [9] Patient agreed the estimate (BR1 satisfied)
+  [10a] No valid insurance policy for Bob Singh: the patient becomes payer
+  [10] Patient payment PAY-001 of 57.00 Settled
+  [11] Course TC-001 is now Active
+  OUTCOME: STARTED
+
+=== Scenario 7. Flow 9a: Eve declines the estimate
+  [2] Existing patient found: Eve Laurent (PAT-005)
+  [1] Appointment APT-001 requested (Walk-in)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 0 earlier course(s); recorded allergies: 1
+  [6] Item added: Orthopaedic consultation (Consultations and check-up)
+  [7] Estimate EST-0020: items 180.00 + fee 0.00 + surcharge 0.00 = total 180.00
+  [8] Estimate presented to Eve Laurent
+  [9a] Patient declined the estimate: course Cancelled
+  OUTCOME: ESTIMATE_DECLINED
+
+=== Scenario 8. Steps 1 and 2: a new patient, Frank
+  [2] New patient registered: Frank Weber (PAT-006)
+  [1] Appointment APT-001 requested (On-line)
+  [3] Course TC-001 created, status Pending
+  [4] Contact practitioner: Dr Sarah Hale (Surgeon)
+  [5] History retrieved: 0 earlier course(s); recorded allergies: 0
+  [6] Item added: Influenza vaccination (Operations and vaccinations)
+  [7] Estimate EST-0023: items 40.00 + fee 0.00 + surcharge 0.00 = total 40.00
+  [8] Estimate presented to Frank Weber
+  [9] Patient agreed the estimate (BR1 satisfied)
+  [10] Patient payment PAY-001 of 40.00 Settled
+  [11] Course TC-001 is now Active
+  OUTCOME: STARTED
+
+=== Scenario 9. Flow 4a: no practitioner is available
+  [2] Existing patient found: Dan Okoye (PAT-004)
+  [1] Appointment APT-001 requested (Walk-in)
+  [3] Course TC-001 created, status Pending
+  [4a] No practitioner available: patient notified, course Cancelled
+  OUTCOME: NO_PRACTITIONER
+  Notifications held by the patient: 1
+
+=== History retrieval (step 5): Alice's earlier courses by category and interval
+  All categories 2024-2025: [TC-H01 (2025-03-10), TC-H02 (2024-06-01)]
+  Operations and vaccinations 2024-2025: [TC-H01 (2025-03-10)]
+  All categories 2025 only: [TC-H01 (2025-03-10)]
+
+=== OCL enforcement: attempts that violate a constraint are rejected
+  Rejected: Add a Penicillin item for Alice (pre NoAllergyConflict)
+            -> OCL constraint violated: LHMSystem::addTreatmentItem pre NoAllergyConflict
+  Rejected: Estimate a course that has no items (pre HasItems, BR3)
+            -> OCL constraint violated: LHMSystem::estimateCost pre HasItems
+  Rejected: Activate before the patient agrees (pre ReadyToActivate, BR1)
+            -> OCL constraint violated: LHMSystem::activateCourse pre ReadyToActivate
+  Rejected: Request an appointment by fax (pre ValidChannel)
+            -> OCL constraint violated: LHMSystem::requestAppointment pre ValidChannel
+  Rejected: Start a second course from the same appointment (pre AppointmentHasNoCourse)
+            -> OCL constraint violated: LHMSystem::startCourse pre AppointmentHasNoCourse
+
+=== Bridge: swapping the settlement method of a payment at run time
+  Course TC-001 is Active; payment PAY-001 is Settled via InsurerSettlement
+  New payment starts with InsurerSettlement (an insurer route cannot settle a patient payer): settle() = false
+  After setSettlement(new PatientSettlement()): settle() = true
+  Consultant role (polymorphism): Consultant

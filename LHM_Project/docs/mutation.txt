@@ -1,0 +1,8 @@
+MUTANT: Consultation rate per minute 2.0 changed to 1.0
+[ 118 tests successful ] [ 8 tests failed ] 
+MUTANT: policy validity boundary: on the expiry date no longer valid
+[ 125 tests successful ] [ 1 tests failed ] 
+MUTANT: LHMSystem.addTreatmentItem: allergy precondition always satisfied
+[ 125 tests successful ] [ 1 tests failed ] 
+MUTANT: OCL invariant ActiveHasItems always true
+[ 124 tests successful ] [ 2 tests failed ] 

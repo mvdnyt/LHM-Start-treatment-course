@@ -1,0 +1,32 @@
+== RED: tests written first; Consultation, Medicine and Prescription are stubs that return baseCost ==
+.
++-- JUnit Platform Suite [OK]
+'-- JUnit Jupiter [OK]
+  '-- CostRulesTddTest [OK]
+    +-- A repeat prescription costs base + 5.0 [X] expected: <17.0> but was: <12.0>
+    +-- Procedure costs its base cost [OK]
+    +-- Medicine costs base x quantity [X] expected: <9.0> but was: <4.5>
+    '-- Consultation costs base + durationMinutes x 2.0 [X] expected: <180.0> but was: <120.0>
+Failures (3):
+  JUnit Jupiter:CostRulesTddTest:A repeat prescription costs base + 5.0
+    => org.opentest4j.AssertionFailedError: expected: <17.0> but was: <12.0>
+       lhm.model.CostRulesTddTest.prescriptionCost(CostRulesTddTest.java:31)
+  JUnit Jupiter:CostRulesTddTest:Medicine costs base x quantity
+    => org.opentest4j.AssertionFailedError: expected: <9.0> but was: <4.5>
+       lhm.model.CostRulesTddTest.medicineCost(CostRulesTddTest.java:25)
+  JUnit Jupiter:CostRulesTddTest:Consultation costs base + durationMinutes x 2.0
+    => org.opentest4j.AssertionFailedError: expected: <180.0> but was: <120.0>
+       lhm.model.CostRulesTddTest.consultationCost(CostRulesTddTest.java:19)
+Test run finished after 182 ms
+[         3 containers found      ]
+[         0 containers skipped    ]
+[         3 containers started    ]
+[         0 containers aborted    ]
+[         3 containers successful ]
+[         0 containers failed     ]
+[         4 tests found           ]
+[         0 tests skipped         ]
+[         4 tests started         ]
+[         0 tests aborted         ]
+[         1 tests successful      ]
+[         3 tests failed          ]
